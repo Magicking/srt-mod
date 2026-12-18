@@ -77,7 +77,7 @@ if [ -f "$NORNS_LUA/lib/tabutil.lua" ]; then
   LD_PRELOAD="$BUILD/matron_shim.so" "$LUA" -e "package.cpath='$BUILD/?.so;'..package.cpath" \
     "$SRC/tests/mod_lua_test.lua" "$NORNS_LUA" "$PWD/code" "$PWD/data" $((PORT + 30)) > modlua.log 2>&1 \
     || { cat modlua.log; fail "mod.lua"; }
-  pass "mod.lua: hooks, lazy start, peek-before-flip capture, rate limit + trailing frame, viewer join, settings, menu"
+  pass "mod.lua: hooks, lazy start, peek-before-flip capture, rate limit + trailing frame, viewer join, settings, menu, push setup"
 else
   echo "SKIP: mod.lua test (set NORNS_LUA to a norns lua/ directory)"
 fi

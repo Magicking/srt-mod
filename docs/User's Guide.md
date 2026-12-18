@@ -41,7 +41,7 @@ Change these in **SYSTEM > MODS > SRT-MOD** (E2 selects, E3 changes, K3 applies 
 | `gop_seconds` | 1 | Longest gap between full frames. A full frame is also sent as soon as a viewer connects. |
 | `audio` | true | Stream crone's output as well. |
 | `audio_bits` | 16 | 16 or 24. |
-| `mode` / `host` / `streamid` | listener | See [caller mode](#caller-mode-pushing-to-a-server). |
+| `mode` / `host` / `streamid` | listener | **mode**: *listen* or *push*. In push mode the menu also shows **host** and **stream id**, and **port** becomes the remote port. See [caller mode](#caller-mode-pushing-to-a-server). |
 
 ## Viewing the stream
 
@@ -98,7 +98,16 @@ VLC for iOS and Android opens `srt://` URLs from **Network > Open Network Stream
 
 ## Caller mode (pushing to a server)
 
-By default norns *listens* and viewers call it. To have norns *call* a remote SRT listener instead, for example a MediaMTX or SRS server, a cloud relay, or OBS on another network, edit `~/dust/data/srt-mod/settings.lua`:
+By default norns *listens* and viewers call it. To have norns *call* a remote SRT listener instead, for example a MediaMTX or SRS server, a cloud relay, or OBS on another network:
+
+1. Open **SYSTEM > MODS > SRT-MOD**, select **mode**, turn E3 right to **push**, and press K3. The status reads `set host` until a host is entered.
+2. Select **host** and press K3 to open the keyboard. Type the server's name or IP and confirm. The setting is saved and applied at once.
+3. Optional: select **stream id**, press K3 and enter the id the server expects. Leave it empty for none.
+4. Set **remote port** to the server's port and press K3.
+
+K2 in the keyboard cancels without changing anything. Turning **mode** back to **listen** and pressing K3 returns to listener mode.
+
+You can also edit `~/dust/data/srt-mod/settings.lua`:
 
 ```lua
 return {

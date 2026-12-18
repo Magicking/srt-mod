@@ -111,6 +111,52 @@ m.key(3, 1)
 check(srt_mod.config().scale == 2, "menu applied scale")
 local saved = dofile(data_dir .. "/srt-mod/settings.lua")
 check(saved.scale == 2 and saved.port == port, "menu saved settings")
+
+-- push (caller) mode from the menu; the norns keyboard is stubbed
+local te_cb, te_default
+package.preload['textentry'] = function()
+  return { enter = function(cb, default) te_cb, te_default = cb, default end }
+end
+-- record drawn text to see which rows the menu shows
+local labels = {}
+screen.text = function(t) labels[#labels + 1] = t end
+local function has_label(name)
+  m.enc(2, 50); labels = {}; m.redraw()
+  for _, l in ipairs(labels) do if l == name then return true end end
+  return false
+end
+check(not has_label("host"), "host hidden in listener mode")
+m.enc(2, 50)                 -- last visible item: mode
+m.enc(3, 1)                  -- -> caller
+check(has_label("host") and has_label("stream id"), "host/stream id shown in caller mode")
+m.enc(2, -50); m.enc(2, 6)   -- mode
+m.key(3, 1)                  -- commit without host: saved, not applied
+check(srt_mod.config().mode == "listener", "caller without host not applied")
+check(dofile(data_dir .. "/srt-mod/settings.lua").mode == "caller", "caller mode saved")
+m.enc(2, 1)                  -- host
+m.key(3, 1)
+check(te_cb and te_default == "", "host keyboard opened")
+te_cb("  127.0.0.1 ")
+check(srt_mod.config().mode == "caller" and srt_mod.config().host == "127.0.0.1", "host applied")
+check(srt_mod.config().port == port, "remote port kept")
+te_cb, te_default = nil, nil
+m.enc(2, 1)                  -- stream id
+m.key(3, 1)
+te_cb("publish:norns")
+check(srt_mod.config().streamid == "publish:norns", "stream id applied")
+check(dofile(data_dir .. "/srt-mod/settings.lua").streamid == "publish:norns", "stream id saved")
+m.key(3, 1)
+te_cb(nil)                   -- cancelled: unchanged
+check(srt_mod.config().streamid == "publish:norns", "cancel keeps stream id")
+m.key(3, 1)
+te_cb("")
+check(srt_mod.config().streamid == "", "empty clears stream id")
+check(dofile(data_dir .. "/srt-mod/settings.lua").streamid == nil, "cleared stream id not saved")
+m.enc(2, -2); m.enc(3, -1)   -- mode -> listener
+m.key(3, 1)
+check(srt_mod.config().mode == "listener", "back to listener")
+check(srt_mod.url():find(tostring(port)), "listening again")
+
 for _ = 1, 3 do _norns.screen_update() end
 m.deinit()
 

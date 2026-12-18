@@ -9,7 +9,7 @@ local settings_dir = _path.data .. this_name .. "/"
 local settings_path = settings_dir .. "settings.lua"
 
 -- user settings, persisted in ~/dust/data/srt-mod/settings.lua
--- (edit that file by hand for caller mode: mode = "caller", host = "...")
+-- (push/caller mode: set mode, host and stream id in the menu or in the file)
 local defaults = {
   port = 9000,
   latency_ms = 120,
@@ -53,7 +53,7 @@ local function save_settings()
     print("srt-mod: cannot write " .. settings_path)
     return
   end
-  f:write("-- srt-mod settings (mode = \"caller\" + host = \"...\" to push to a listener)\n")
+  f:write("-- srt-mod settings (mode = \"caller\" + host = \"...\" pushes to a listener; also set in SYSTEM > MODS)\n")
   f:write("return {\n")
   for _, k in ipairs(keys) do
     local v = settings[k]
@@ -72,8 +72,9 @@ local function apply_settings()
     gop_seconds = settings.gop_seconds,
     audio_bits = settings.audio_bits,
     mode = settings.mode,
-    host = settings.host,
-    streamid = settings.streamid,
+    -- "" rather than nil: configure keeps the old value for a nil field
+    host = settings.host or "",
+    streamid = settings.streamid or "",
   })
   if not ok then print("srt-mod: " .. tostring(err)) end
 end
@@ -189,8 +190,18 @@ local status_timer = nil
 
 local fps_choices = { 60, 30, 20, 15 }
 
+local function caller() return settings.mode == "caller" end
+
+-- fit a long host / stream id next to its label: keep the end, which is
+-- usually the distinctive part (domain, stream name)
+local function short(v)
+  if v == nil or v == "" then return "-" end
+  if #v > 14 then return ".." .. v:sub(-12) end
+  return v
+end
+
 local items = {
-  { name = "port",
+  { name = "port", label = function() return caller() and "remote port" or "port" end,
     get = function() return tostring(settings.port) end,
     delta = function(d) settings.port = util.clamp(settings.port + d, 1024, 65535) end },
   { name = "scale",
@@ -208,42 +219,89 @@ local items = {
   { name = "audio bits",
     get = function() return tostring(settings.audio_bits) end,
     delta = function(d) settings.audio_bits = d > 0 and 24 or 16 end },
+  { name = "mode",
+    get = function() return caller() and "push" or "listen" end,
+    delta = function(d) settings.mode = d > 0 and "caller" or "listener" end },
+  -- text items: K3 opens the norns keyboard, confirming applies at once
+  { name = "host", show = caller, edit = { key = "host", heading = "push to host:" },
+    get = function() return short(settings.host) end },
+  { name = "stream id", show = caller, edit = { key = "streamid", heading = "stream id (empty = none):" },
+    get = function() return short(settings.streamid) end },
 }
+
+local function visible()
+  local list = {}
+  for _, it in ipairs(items) do
+    if not it.show or it.show() then list[#list + 1] = it end
+  end
+  return list
+end
+
+local function needs_host()
+  return caller() and (settings.host == nil or settings.host == "")
+end
 
 local function status_line()
   if not srt_mod then return "not loaded" end
-  if settings.mode == "caller" then
+  if needs_host() then return "set host" end
+  if caller() then
     return srt_mod.clients() > 0 and "connected" or "connecting"
   end
   return "clients: " .. srt_mod.clients()
 end
 
+-- save, then apply; caller mode without a host is saved but not applied
+-- (configure would reject it), the status line asks for a host instead
+local function commit()
+  save_settings()
+  if srt_mod and not needs_host() then
+    apply_settings()
+    set_audio(settings.audio)
+  end
+  dirty = false
+end
+
+local function edit_text(it)
+  local key = it.edit.key
+  require('textentry').enter(function(txt)
+    if txt ~= nil then
+      txt = txt:match("^%s*(.-)%s*$")
+      settings[key] = txt ~= "" and txt or nil
+      commit()
+    end
+    mod.menu.redraw()
+  end, settings[key] or "", it.edit.heading)
+end
+
 m.key = function(n, z)
   if z == 0 then return end
+  local it = visible()[selected]
   if n == 2 then
     mod.menu.exit()
+  elseif n == 3 and it and it.edit then
+    edit_text(it)
   elseif n == 3 and dirty then
-    save_settings()
-    if srt_mod then
-      apply_settings()
-      set_audio(settings.audio)
-    end
-    dirty = false
+    commit()
     mod.menu.redraw()
   end
 end
 
 m.enc = function(n, d)
   if n == 2 then
-    selected = util.clamp(selected + d, 1, #items)
+    selected = util.clamp(selected + d, 1, #visible())
   elseif n == 3 then
-    items[selected].delta(d)
-    dirty = true
+    local it = visible()[selected]
+    if it and it.delta then
+      it.delta(d)
+      dirty = true
+      selected = util.clamp(selected, 1, #visible())
+    end
   end
   mod.menu.redraw()
 end
 
 m.redraw = function()
+  local list = visible()
   screen.clear()
   screen.level(15)
   screen.move(0, 8)
@@ -252,25 +310,26 @@ m.redraw = function()
   screen.move(128, 8)
   screen.text_right(status_line())
   screen.move(0, 17)
-  if settings.mode == "caller" then
-    screen.text("push to " .. tostring(settings.host))
+  if caller() then
+    screen.text("push to " .. short(settings.host))
   else
     screen.text("srt://" .. ip .. ":" .. settings.port)
   end
 
-  local first = util.clamp(selected - 2, 1, math.max(1, #items - 3))
-  for i = first, math.min(first + 3, #items) do
+  local first = util.clamp(selected - 2, 1, math.max(1, #list - 3))
+  for i = first, math.min(first + 3, #list) do
     local y = 28 + (i - first) * 9
     screen.level(i == selected and 15 or 4)
     screen.move(0, y)
-    screen.text(items[i].name)
+    screen.text(list[i].label and list[i].label() or list[i].name)
     screen.move(128, y)
-    screen.text_right(items[i].get())
+    screen.text_right(list[i].get())
   end
-  if dirty then
+  local hint = (list[selected] and list[selected].edit) and "K3: edit" or (dirty and "K3: apply")
+  if hint then
     screen.level(15)
     screen.move(128, 63)
-    screen.text_right("K3: apply")
+    screen.text_right(hint)
   end
   screen.update()
 end

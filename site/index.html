@@ -297,7 +297,7 @@ function cleanup() srt_mod.destroy_image_sender(canvas) end</code></pre></div>
       </div>
       <div>
         <h3>Relay servers</h3>
-        <p>MediaMTX, SRS and cloud SRT ingests accept a push from norns in caller mode. Set <code>streamid</code> in <code>~/dust/data/srt-mod/settings.lua</code> to the syntax the server expects.</p>
+        <p>MediaMTX, SRS and cloud SRT ingests accept a push from norns in caller mode. Set the stream id in SYSTEM &gt; MODS &gt; SRT-MOD (or <code>streamid</code> in <code>~/dust/data/srt-mod/settings.lua</code>) to the syntax the server expects.</p>
       </div>
     </div>
 
@@ -375,7 +375,7 @@ ffmpeg -fflags nobuffer -i "srt://relay.example.net:8890?streamid=read:norns" \
     ["latency", "120 ms", "SRT retransmission window; raise on poor Wi-Fi"],
     ["audio", "on", "crone output, 48 kHz LPCM"],
     ["audio bits", "16", "16 or 24"],
-    ["mode, host, streamid", "listener", "caller mode for relays (settings file)"]
+    ["mode, host, streamid", "listener", "caller (push) mode for relays: mod menu or settings file"]
   ];
   document.getElementById("settings").innerHTML = settings.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
 
