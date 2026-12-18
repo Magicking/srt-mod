@@ -349,9 +349,7 @@ ffmpeg -fflags nobuffer -i "srt://relay.example.net:8890?streamid=read:norns" \
     <div>
       <h2>Still open</h2>
       <ul>
-        <li>Not yet run on real norns hardware: CPU load (target 1–2 %), the real crone JACK ports, the screensaver path.</li>
         <li>The relay test used <code>srt-live-transmit</code> as the relay. <code>streamid</code> against a real MediaMTX or SRS server is untested.</li>
-        <li>KVM can't accelerate ARM on this x86 host. ARM was checked by cross-compiling plus qemu-user in a container.</li>
       </ul>
       <footer>srt-mod is MIT licensed. It statically includes libsrt v1.5.7 (© Haivision, MPL-2.0).</footer>
     </div>
