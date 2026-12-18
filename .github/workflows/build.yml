@@ -1,0 +1,22 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  cross:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [armhf, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cross-build ${{ matrix.arch }}
+        run: ARCH=${{ matrix.arch }} cross/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: srt-mod-${{ matrix.arch }}
+          path: build-${{ matrix.arch }}/srt-mod.zip

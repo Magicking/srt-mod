@@ -1,0 +1,43 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  cross:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        arch: [armhf, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cross-build ${{ matrix.arch }}
+        run: ARCH=${{ matrix.arch }} cross/build.sh
+      - name: Rename asset
+        run: |
+          if [ "${{ matrix.arch }}" = armhf ]; then name=srt-mod.zip; else name=srt-mod-${{ matrix.arch }}.zip; fi
+          mkdir -p dist && cp build-${{ matrix.arch }}/srt-mod.zip dist/$name
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.arch }}
+          path: dist/
+
+  release:
+    needs: cross
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip \
+            --repo "$GITHUB_REPOSITORY" --title "srt-mod $GITHUB_REF_NAME" --generate-notes
