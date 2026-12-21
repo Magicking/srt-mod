@@ -165,7 +165,7 @@ footer{font-size:14px;color:var(--mute)}
     <div>
       <h2>How to use</h2>
       <ol class="steps">
-        <li>Copy <code>srt-mod.zip</code> to norns (or install it from a release URL in maiden: <code>;install &lt;url&gt;/srt-mod.zip</code>).</li>
+        <li>In maiden, run <code>;install https://github.com/Magicking/srt-mod/releases/latest/download/srt-mod.zip</code> (64-bit images: <code>srt-mod-arm64.zip</code> from the <a href="https://github.com/Magicking/srt-mod/releases/latest">releases page</a>), or copy the zip to norns yourself.</li>
         <li><b>SYSTEM › MODS</b>: scroll to <b>SRT-MOD</b>, turn E3 to add a <code>+</code>, then <b>SYSTEM › RESTART</b>.</li>
         <li>Open <b>SYSTEM › MODS › SRT-MOD</b>. The page shows <code>srt://&lt;norns-ip&gt;:9000</code> and the number of viewers. E2 selects a setting, E3 changes it, K3 applies and saves.</li>
         <li>On a computer, open that URL in OBS (Media Source), VLC or ffplay.</li>
@@ -351,7 +351,7 @@ ffmpeg -fflags nobuffer -i "srt://relay.example.net:8890?streamid=read:norns" \
       <ul>
         <li>The relay test used <code>srt-live-transmit</code> as the relay. <code>streamid</code> against a real MediaMTX or SRS server is untested.</li>
       </ul>
-      <footer>srt-mod is MIT licensed. It statically includes libsrt v1.5.7 (© Haivision, MPL-2.0).</footer>
+      <footer>Source, issues and releases: <a href="https://github.com/Magicking/srt-mod">github.com/Magicking/srt-mod</a>. srt-mod is MIT licensed. It statically includes libsrt v1.5.7 (© Haivision, MPL-2.0).</footer>
     </div>
   </div>
 </section>
