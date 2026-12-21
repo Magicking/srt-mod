@@ -48,5 +48,6 @@ Tests need ffmpeg built with libsrt, python3, Lua + headers (`LUA`/`LUA_PKG` def
 * Match the surrounding style; keep code compact and commented where behavior is non-obvious (threading, timestamps, bitstream syntax).
 * Behavior or settings change → update the matching doc: [User's Guide](docs/User's%20Guide.md), [Scripting](docs/Scripting.md), [Developing](docs/Developing.md).
 * Hardware-facing changes → run the on-device checklist at the end of `docs/Developing.md`, or state it was not run.
+* Commits and PRs carry no AI attribution: no `Co-Authored-By: Claude …` trailers, no "Generated with Claude Code" lines.
 * Never commit `build/` or `build-*/` outputs. Releases are built by CI (`.github/workflows/release.yml`) on `v*` tags: `srt-mod.zip` (armhf) and `srt-mod-arm64.zip`.
 * License: MIT for this repo; libsrt is MPL-2.0 and statically linked — keep the attribution in `README.md`.
